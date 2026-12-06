@@ -2,7 +2,9 @@ import { Scratchpad } from "./Scratchpad.jsx"
 import { TianZiGe } from "./TianZiGe.jsx"
 
 function levelLabel(level) {
-  return level === "HSK 1-2" ? "HSK 1–2" : level
+  if (level === "HSK 1-2") return "HSK 1–2"
+  if (level === "Sentences") return "Sentences"
+  return level
 }
 
 function HintLine({ hint }) {
@@ -29,7 +31,7 @@ export function StudyCard({ prompt, revealedCard, position, attempt, onReveal, o
   return (
     <section className="card" aria-label="Handwriting prompt">
       <div className="card-top">
-        <span className="badge">{levelLabel(prompt.level)}</span>
+        <span className={prompt.level === "Sentences" ? "badge extra" : "badge"}>{levelLabel(prompt.level)}</span>
         <span className="pos">{position}</span>
       </div>
       <p className="pinyin">{prompt.pinyin}</p>

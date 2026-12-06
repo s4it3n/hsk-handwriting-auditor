@@ -1,7 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { HSK12, HSK3, META } from "./curated.mjs"
+import { HSK12, HSK3, META, SENTENCE } from "./curated.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const dictPath = process.env.HSK_DICT || path.join(process.env.TEMP || "/tmp", "hsk-data", "dictionary.txt")
@@ -184,8 +184,9 @@ const dict = loadDict(dictPath)
 const errors = []
 const warnings = []
 const cards = []
+const sentenceCards = []
 
-function addLevel(list, level) {
+function addLevel(list, level, target = cards) {
   list.forEach((char, order) => {
     const meta = META[char]
     const row = dict.get(char)
@@ -204,7 +205,7 @@ function addLevel(list, level) {
     }
     const strokes = Array.isArray(row.matches) ? row.matches.length : 0
     if (!strokes) errors.push(`no stroke count for ${char}`)
-    cards.push({
+    target.push({
       char,
       level,
       pinyin,
@@ -222,11 +223,17 @@ function addLevel(list, level) {
 
 addLevel(HSK12, "HSK 1-2")
 addLevel(HSK3, "HSK 3")
+addLevel(SENTENCE, "Sentences", sentenceCards)
 
 const seen = new Set()
 for (const card of cards) {
   if (seen.has(card.char)) errors.push(`duplicate ${card.char}`)
   seen.add(card.char)
+}
+const sentenceSeen = new Set()
+for (const card of sentenceCards) {
+  if (seen.has(card.char) || sentenceSeen.has(card.char)) errors.push(`sentence duplicates official or itself: ${card.char}`)
+  sentenceSeen.add(card.char)
 }
 if (HSK12.length !== 100) errors.push(`HSK 1-2 count ${HSK12.length}`)
 if (HSK3.length !== 150) errors.push(`HSK 3 count ${HSK3.length}`)
@@ -254,9 +261,16 @@ export const DECK_META = {
 }
 
 export const CHARACTERS = ${JSON.stringify(cards, null, 2)}
+
+export const SENTENCE_META = {
+  source: "HSK 1–3 vocabulary characters that are not on the levels 1–3 书写字 lists",
+  total: ${sentenceCards.length},
+}
+
+export const SENTENCE_CHARACTERS = ${JSON.stringify(sentenceCards, null, 2)}
 `
 
 const dest = path.join(root, "src", "data", "characters.js")
 fs.mkdirSync(path.dirname(dest), { recursive: true })
 fs.writeFileSync(dest, out)
-console.log(`wrote ${cards.length} characters to ${dest}`)
+console.log(`wrote ${cards.length} official and ${sentenceCards.length} sentence characters to ${dest}`)

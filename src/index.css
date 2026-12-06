@@ -172,6 +172,16 @@ button.danger { background: #6d2430; border-color: #e15d4a; }
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+.badge.extra {
+  border-color: rgba(214, 168, 92, 0.7);
+  color: #f0d7a4;
+}
+.section-note {
+  margin: -6px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
 .pos { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .pinyin {
   margin: 18px 0 0;

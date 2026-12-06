@@ -26,6 +26,7 @@ export function cardStatus(statuses, char) {
 export function levelRank(level) {
   if (level === "HSK 1-2") return 1
   if (level === "HSK 3") return 2
+  if (level === "Sentences") return 3
   return 9
 }
 
@@ -34,11 +35,14 @@ export function normalizeLevel(value) {
   if (!compact) return "Custom"
   if (compact.includes("1-2") || compact === "hsk1" || compact === "hsk2") return "HSK 1-2"
   if (compact === "hsk3" || compact === "3") return "HSK 3"
+  if (compact === "sentences" || compact === "sentence") return "Sentences"
   return String(value).trim()
 }
 
 export function matches(card, filters, statuses) {
-  if (filters.level !== "all" && card.level !== filters.level) return false
+  if (filters.level === "all") {
+    if (card.level === "Sentences") return false
+  } else if (card.level !== filters.level) return false
   const state = cardStatus(statuses, card.char)
   if (filters.status === "all") return true
   if (filters.status === "weak") return state === "unknown" || state === "partial"

@@ -8,7 +8,9 @@ const GROUPS = [
 ]
 
 function levelLabel(level) {
-  return level === "HSK 1-2" ? "HSK 1–2" : level
+  if (level === "HSK 1-2") return "HSK 1–2"
+  if (level === "Sentences") return "Sentences"
+  return level
 }
 
 export function SummaryTable({ open, cards, statuses, copyNote, onToggle, onCopy }) {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { CHARACTERS } from "./data/characters.js"
+import { CHARACTERS, SENTENCE_CHARACTERS } from "./data/characters.js"
 import { StudyCard } from "./components/StudyCard.jsx"
 import { SummaryTable } from "./components/SummaryTable.jsx"
 import {
@@ -19,7 +19,8 @@ import {
 } from "./lib/deck.js"
 
 const saved = loadState()
-const LEVELS = ["all", "HSK 1-2", "HSK 3"]
+const BUILTIN = [...CHARACTERS, ...SENTENCE_CHARACTERS]
+const LEVELS = ["all", "HSK 1-2", "HSK 3", "Sentences"]
 const STATUSES = ["all", "unreviewed", "unknown", "partial", "known", "weak"]
 const ORDERS = ["random", "sequential"]
 const initialFilters = {
@@ -27,14 +28,16 @@ const initialFilters = {
   status: pick(saved.filters?.status, STATUSES, "all"),
   order: pick(saved.filters?.order, ORDERS, "random"),
 }
-const initialDeck = saved.customCards ?? CHARACTERS
+const initialDeck = saved.customCards ?? BUILTIN
 
 function pick(value, allowed, fallback) {
   return allowed.includes(value) ? value : fallback
 }
 
 function levelName(level) {
-  return level === "HSK 1-2" ? "HSK 1–2" : level
+  if (level === "HSK 1-2") return "HSK 1–2"
+  if (level === "Sentences") return "Sentences"
+  return level
 }
 
 function Meter({ label, counts }) {
@@ -78,7 +81,7 @@ export function App() {
   const [confirm, setConfirm] = useState(null)
   const fileRef = useRef(null)
 
-  const deck = customCards ?? CHARACTERS
+  const deck = customCards ?? BUILTIN
   const filters = useMemo(() => ({ level, status, order }), [level, status, order])
 
   const deckRef = useRef(deck)
@@ -255,16 +258,19 @@ export function App() {
     customRef.current = null
     setCustomCards(null)
     setConfirm(null)
-    setMessage("Official 250-character deck restored.")
+    setMessage("Built-in deck restored.")
     persist(statusesRef.current, null, filtersRef.current)
-    showQueue(CHARACTERS, filtersRef.current, statusesRef.current)
+    showQueue(BUILTIN, filtersRef.current, statusesRef.current)
   }
 
   const card = queue[index] || null
-  const overall = tally(deck, statuses)
+  const officialCards = deck.filter((item) => item.level !== "Sentences")
+  const sentenceCards = deck.filter((item) => item.level === "Sentences")
+  const overall = tally(officialCards, statuses)
   const band12 = tally(deck.filter((item) => item.level === "HSK 1-2"), statuses)
   const band3 = tally(deck.filter((item) => item.level === "HSK 3"), statuses)
-  const inLevel = (item) => level === "all" || item.level === level
+  const bandSentences = tally(sentenceCards, statuses)
+  const inLevel = (item) => level === "all" ? item.level !== "Sentences" : item.level === level
   const statusCount = (name) => deck.filter((item) => inLevel(item) && (statuses[item.char] || "unreviewed") === name).length
   const weakCount = statusCount("unknown") + statusCount("partial")
 
@@ -284,7 +290,7 @@ export function App() {
             <p className="lede">
               {customCards
                 ? `${deck.length} characters in the imported deck.`
-                : "250 official handwriting characters: 100 shared by levels 1–2, plus 150 from level 3."}
+                : `250 official handwriting characters, plus ${SENTENCE_CHARACTERS.length} sentence words that are not on that list.`}
             </p>
           </div>
           <details className="menu">
@@ -304,7 +310,7 @@ export function App() {
                 {confirm === "deck" ? (
                   <button type="button" className="danger" onClick={restoreOfficial}>Confirm restore</button>
                 ) : (
-                  <button type="button" onClick={() => setConfirm("deck")} disabled={!customCards}>Restore official 250</button>
+                  <button type="button" onClick={() => setConfirm("deck")} disabled={!customCards}>Restore built-in deck</button>
                 )}
               </div>
               <input ref={fileRef} className="file" type="file" accept=".json,.csv,application/json,text/csv" onChange={onImport} />
@@ -316,6 +322,7 @@ export function App() {
           <Meter label="All" counts={overall} />
           <Meter label="HSK 1–2" counts={band12} />
           <Meter label="HSK 3" counts={band3} />
+          {sentenceCards.length ? <Meter label="Sentences" counts={bandSentences} /> : null}
         </div>
       </header>
 
@@ -324,9 +331,10 @@ export function App() {
           <fieldset>
             <legend>Level</legend>
             {[
-              ["all", `All (${deck.length})`],
+              ["all", `All (${officialCards.length})`],
               ["HSK 1-2", `HSK 1–2 (${band12.total})`],
               ["HSK 3", `HSK 3 (${band3.total})`],
+              ...(sentenceCards.length ? [["Sentences", `Sentences (${bandSentences.total})`]] : []),
             ].map(([id, label]) => (
               <button type="button" key={id} aria-pressed={level === id} onClick={() => applyFilters({ level: id })}>{label}</button>
             ))}
@@ -353,6 +361,9 @@ export function App() {
             <small>{weakCount}</small>
           </button>
         </div>
+        {level === "Sentences" ? (
+          <p className="section-note">Not on the official handwriting list. These are HSK 1–3 words for writing a simple sentence from the given word.</p>
+        ) : null}
 
         {card ? (
           <StudyCard
